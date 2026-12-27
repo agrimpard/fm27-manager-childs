@@ -68,6 +68,12 @@ carrière où tes enfants existent déjà, le mod les reconnaît à leur prénom
 
 ### Photos
 
+Dépose tes images (PNG ou JPG) dans :
+
+```
+Documents\Sports Interactive\Football Manager 27\manager-children\photos
+```
+
 Dans l'écran, « Ouvrir le dossier des photos », déposes-y tes images (enfants et entraîneur), clique sur
 « Actualiser », puis choisis-les dans la section Photos.
 
