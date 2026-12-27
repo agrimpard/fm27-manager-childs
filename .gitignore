@@ -1,3 +1,8 @@
+# Données personnelles : photos, fiches des enfants, journaux
+_perso/
+fiches/
+*.log
+
 # Compilation .NET
 bin/
 obj/
@@ -5,29 +10,29 @@ dist/
 *.user
 .vs/
 
-# Fichiers du jeu et de BepInEx : jamais redistribuables
+# Sources tierces (à récupérer, voir _docs/dev.md)
+third_party/
+
+# Jeu, BepInEx et sauvegardes : jamais redistribuables
 game_plugin.dll
 GameAssembly.dll
 interop/
 BepInEx/
-
-# Sauvegardes, journaux, captures de diagnostic
+*.dll
+*.exe
 *.fm
-*.log
+*.fmf
 *.dmp
 *.zip
 
-# Code tiers cloné pour étude
-third_party/
+# Images : seules celles de assets/ sont publiées
+*.png
+*.jpg
+*.jpeg
+!assets/*.png
 
 # Configuration locale et secrets
 *.local.*
 .env
-.claude/settings.local.json
+.claude/
 Thumbs.db
-
-# Fiches personnelles des enfants
-fiches/
-
-# Photos et données personnelles
-_perso/

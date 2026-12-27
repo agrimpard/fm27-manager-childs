@@ -10,8 +10,6 @@ const int ReasonParent = 1, ReasonChild = 3, MaxAge = 23;
 
 Console.OutputEncoding = Encoding.UTF8;
 string logPath = Path.Combine(AppContext.BaseDirectory, "journal.log");
-if (args is ["--diag", var diagId]) { Diagnostic.Run(int.Parse(diagId)); return; }
-if (args is ["--noms", var names]) { NameCheck.Run(names); return; }
 
 while (true)
 {

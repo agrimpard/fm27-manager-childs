@@ -74,7 +74,7 @@ Lu le 27/12/2026 (commit 7505f6a), jamais exécuté.
 
 ## Résultat du test n°1 (27/12/2026, 14 h 49)
 - Écriture réussie des deux côtés (journal). La fiche du joueur affiche « Personnes préférées :
-  Nirvana Lawrence — Parent » : le sens de la raison est le bon.
+  <entraîneur> — Parent » : le sens de la raison est le bon.
 - Pas d'écran trouvé côté entraîneur humain pour voir ses relations.
 - Persistance après sauvegarde + rechargement : **pas encore confirmée**.
 
@@ -98,7 +98,7 @@ Lu le 27/12/2026 (commit 7505f6a), jamais exécuté.
 
 ## Résultat du test n°3 (27/12/2026)
 - Relation conservée après rechargement ; FM affiche « Très proches » et « énormément de respect ».
-- Lieu de naissance : la mémoire contient bien Caen [303] après rechargement (`--diag <id>`), mais la
+- Lieu de naissance : la mémoire contient bien la ville après rechargement, mais la
   fiche en jeu affiche « France ». À comparer avec la fiche d'un coéquipier ayant une ville.
 - v0.3 : « Appliquer une fiche » déclare aussi le lien ; `ville = Ville, Pays` accepté ; si le joueur de
   la fiche n'est pas au club (autre carrière), l'outil en fait choisir un. Pas encore essayé en jeu.
@@ -110,9 +110,9 @@ Lu le 27/12/2026 (commit 7505f6a), jamais exécuté.
 ## Famille (v0.5)
 - 5 fiches dans `fiches/` (`sexe`, `photo`, `photo_entraineur`) ; photos dans `_perso/` (non versionné).
 - Fille : section féminine = club distinct de même nom ; elle ne peut pas jouer dans l équipe masculine.
-- « Aymerik » et « Eiryk » absents des noms du jeu : créer une entrée de nom reste à étudier.
+- Certaines orthographes de prénoms sont absentes du jeu : créer une entrée de nom reste à étudier.
 
 ## Résultat du test n°4 (27/12/2026)
-- Emma (section féminine) : nom, photo, « Caen, France », lien « Parent », « Très proches ». Portraits confirmés.
+- Une fille (section féminine) : nom, photo, « Ville, Pays », lien « Parent », « Très proches ». Portraits confirmés.
 - Elle apparaît « Observation nécessaire » (équipe non dirigée par le joueur).
-- La ville s affiche donc sur les fiches ; à revoir sur celle de Morgan, qui montrait « France ».
+- La ville s affiche donc sur les fiches ; à revoir sur celle du premier enfant créé, qui montrait « France ».
