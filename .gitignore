@@ -1,0 +1,33 @@
+# Compilation .NET
+bin/
+obj/
+dist/
+*.user
+.vs/
+
+# Fichiers du jeu et de BepInEx : jamais redistribuables
+game_plugin.dll
+GameAssembly.dll
+interop/
+BepInEx/
+
+# Sauvegardes, journaux, captures de diagnostic
+*.fm
+*.log
+*.dmp
+*.zip
+
+# Code tiers cloné pour étude
+third_party/
+
+# Configuration locale et secrets
+*.local.*
+.env
+.claude/settings.local.json
+Thumbs.db
+
+# Fiches personnelles des enfants
+fiches/
+
+# Photos et données personnelles
+_perso/
