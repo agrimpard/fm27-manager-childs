@@ -116,3 +116,68 @@ Lu le 27/12/2026 (commit 7505f6a), jamais exécuté.
 - Une fille (section féminine) : nom, photo, « Ville, Pays », lien « Parent », « Très proches ». Portraits confirmés.
 - Elle apparaît « Observation nécessaire » (équipe non dirigée par le joueur).
 - La ville s affiche donc sur les fiches ; à revoir sur celle du premier enfant créé, qui montrait « France ».
+
+## BepInEx (installé le 27/12/2026)
+- BepInEx-Unity.IL2CPP-win-x64 6.0.0-be.794 (builds.bepinex.dev), extrait dans le dossier du jeu, sans écraser de fichier.
+- Désinstaller : supprimer `BepInEx/`, `dotnet/`, `winhttp.dll`, `doorstop_config.ini`, `.doorstop_version`, `changelog.txt` du dossier du jeu.
+- Étape suivante : un premier lancement génère `BepInEx/interop/`, puis plugin à fenêtre vide.
+
+## Plugin (v0.1)
+- `src/ManagerChildren.Plugin/` (net6.0, IMGUI), copié dans `BepInEx/plugins/ManagerChildren/`.
+- `dotnet build src/ManagerChildren.Plugin -c Release` puis copier `FM27.ManagerChildren.dll`.
+- `Fm27Editor.Core` vise net10 : il ne se charge pas tel quel dans BepInEx (.NET 6). À régler après la fenêtre.
+
+## Intros (plugin)
+- Un patch de `ShowSplashScreens` n'est jamais appelé : `IntroSkipper` avance le lecteur de `SplashScreenController.s_instance`.
+- Option `PasserLesIntros` dans `BepInEx/config/fm27.managerchildren.cfg`. Pas encore essayé en jeu.
+
+- Fenêtre IMGUI confirmée en jeu (affichage et clics).
+
+## Interface (v0.6)
+- Fiches : `pays`, `teint`, `cheveux`, `longueur_cheveux`, `origine`, `corpulence` en toutes lettres (`Appearance.cs`).
+- « Aymerik » et « Eiryk » : choisis par le père, à créer (nouvelle entrée de nom, structure à relever FM ouvert ;
+  essayer d abord sur une copie de sauvegarde). En attendant, l outil garde le nom actuel et applique le reste.
+- `Probe.cs` (F9) : essai UI Toolkit avec TextField, DropdownField, SliderInt. Résultat en attente.
+
+## Exigence écran « Mes enfants » (27/12/2026)
+- Liste vide au départ : nombre d enfants et prénoms libres, toutes les infos saisies en jeu. Les fiches actuelles sont des essais.
+- Donc la création d un prénom inédit est indispensable, plus seulement un bonus.
+
+- Essai du 27/12 : sauter à la fin de la vidéo d intro donne un écran noir (on accélère seulement, x8) ; `GUI.DrawTexture` n est pas disponible (« unstripping failed »).
+
+## Prénoms (relevé du 27/12/2026)
+- Entrée de nom = 0x18 octets contigus : pointeur texte, id int32 (+8), pays u16 (+0xC), 0xFFFF (+0x10).
+- Prénom inédit : l outil réécrit le texte d une entrée non portée (joueurs et personnel), même pays. Survie à la sauvegarde à vérifier.
+- UI Toolkit validé en jeu (saisie, liste, curseur, bouton).
+
+## Écran « Mes enfants » (plugin 0.2.0, 27/12/2026)
+- F9 : écran UI Toolkit (`Screen.cs`), liste vide au départ. Aucun bouton affiché à l'écran (demande du 27/12).
+- Le plugin lance `BepInEx/plugins/ManagerChildren/tool/` : `--dossier <données> --etat` (JSON) ou `--appliquer <fiche>` (`Bridge.cs`).
+- Données : `Documents/Sports Interactive/Football Manager 27/manager-children/` (`fiches/`, `photos/`, `journal.log`).
+- Installation : `installer.cmd` (FM fermé). La console (`lancer.cmd`) reste disponible pour les essais.
+- « Aymerik » créé et conservé après rechargement : la création de prénom est validée.
+- L écran complet n est pas encore essayé en jeu. Reste : ouverture automatique au début d une carrière.
+
+## Retours du premier essai de l écran (27/12)
+- Listes déroulantes : menu ouvert = élément séparé du panneau, coloré à chaque image (`PaintMenus`).
+- Saisie conservée (Actualiser, changement d enfant, F9) via `Capture()`.
+- `Shortcuts.cs` : actions clavier du jeu suspendues tant que l écran est ouvert. Effet sur la saisie à vérifier.
+
+- Les menus de `DropdownField` restaient illisibles : remplacés par `Select.cs` (bouton + liste intégrée). Relecture de la partie après « Appliquer ».
+- Question ouverte : créer un joueur au lieu d en remplacer un. L éditeur étudié ne sait pas créer de joueur.
+
+## Diffusion (27/12/2026)
+- Pas d'ouverture automatique : on documente « créer la carrière, puis F9 ».
+- Notice joueurs : `README.md` (installation depuis les sources ; pas de version compilée).
+
+## Retours (27/12/2026, suite)
+- Limite « 23 ans » retirée : choix arbitraire, aucune contrainte technique.
+- `pays2` : seconde nationalité = ligne « Other Nationality » (code 80, « sélectionnable ») via `AddOtherNationality`. Pas encore essayé en jeu.
+- Nationalités en listes ; champs chiffrés bornés à la saisie (`Screen.Limit`) ; profils de niveau (`Levels.cs`). Pas encore essayés en jeu.
+- Langues : langue d'un pays = la plus parlée à 10/10 par ses joueurs ; 10 pour la nationalité, 8 pour la seconde (ajout, rien de retiré).
+- Écran en onglets ; postes cochés sur un terrain (principal 20, cochés 18, autres 1) ; recherche dans les listes de plus de 20 choix. Pas encore essayé en jeu.
+- Première application (pas encore de lien « Parent » vers l'entraîneur) : retrait des types 0x01-0x04, des autres nationalités (si `pays`/`pays2` saisis) et des langues hors nationalités. Les relations des autres personnes vers l'ancien joueur ne sont pas touchées.
+- Frères/sœurs : « Likes Person » raison 2 dans les deux sens, avec les enfants d'autres fiches déjà liés à l'entraîneur. Pas encore essayé en jeu.
+- Application globale (`--appliquer-tout`) : toutes les fiches contrôlées à l'écran, puis écrites une à une dans la même session ; plus d'application par enfant à l'écran. Pas encore essayé en jeu.
+- 27/12 : Emma gardait la nationalité de l'ancien joueur (déjà liée avant le nettoyage). Les autres nationalités sont désormais alignées sur la fiche à chaque application, avec les langues si l'une est retirée. « Enregistrer » porte sur toutes les fiches.
+- Fiches communes aux carrières : à chaque lecture, un joueur du club déjà lié (« Parent ») et de même prénom est repris pour la fiche ; l'application refuse un joueur absent de la partie.

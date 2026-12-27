@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- BepInEx 6 IL2CPP tourne sur .NET 6 -->
+    <TargetFramework>net6.0</TargetFramework>
+    <!-- Désactivé : les assemblies IL2CPP redéfinissent les attributs de nullabilité -->
+    <Nullable>disable</Nullable>
+    <AssemblyName>FM27.ManagerChildren</AssemblyName>
+    <Version>0.1.0</Version>
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+    <!-- Dossier du jeu : surchargeable avec -p:GameDir=... -->
+    <GameDir Condition="'$(GameDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Football Manager 27</GameDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Assemblies lues dans l'installation locale, jamais copiées ni publiées -->
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Core.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\FMGame.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.VideoModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\UnityEngine.UIElementsModule.dll" Private="false" />
+    <Reference Include="$(GameDir)\BepInEx\interop\Unity.InputSystem.dll" Private="false" />
+  </ItemGroup>
+
+</Project>

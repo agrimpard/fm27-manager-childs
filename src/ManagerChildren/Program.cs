@@ -6,10 +6,31 @@ using Fm27Editor.Core.Players;
 using Fm27Editor.Core.Staff;
 
 const byte LikesPerson = 0x01, Permanent = 0x4F;
-const int ReasonParent = 1, ReasonChild = 3, MaxAge = 23;
+const int ReasonParent = 1, ReasonSibling = 2, ReasonChild = 3;
 
 Console.OutputEncoding = Encoding.UTF8;
 string logPath = Path.Combine(AppContext.BaseDirectory, "journal.log");
+string prefix = "";
+
+// Appels de l'écran en jeu : --dossier <données> puis --etat ou --appliquer-tout.
+if (args is ["--dossier", var data, .. var command])
+{
+    Fiche.Folder = Path.Combine(data, "fiches");
+    Directory.CreateDirectory(Fiche.Folder);
+    logPath = Path.Combine(data, "journal.log");
+    try
+    {
+        if (command is ["--etat"]) Console.WriteLine(Bridge.State());
+        else if (command is ["--appliquer-tout"]) ApplyAll();
+        return 0;
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"Erreur : {ex.Message}");
+        Log($"ERREUR {ex}");
+        return 1;
+    }
+}
 
 while (true)
 {
@@ -35,7 +56,7 @@ while (true)
             case "5": WithFamily(writable: false, NewSheet); break;
             case "6": ApplySheet(); break;
             case "7": AddPhoto(); break;
-            case "0" or "": return;
+            case "0" or "": return 0;
         }
     }
     catch (Exception ex)
@@ -55,6 +76,7 @@ void Log(string line) => File.AppendAllText(logPath, $"{DateTime.Now:yyyy-MM-dd 
 
 void Say(string line)
 {
+    line = prefix + line;
     Console.WriteLine(line);
     Log(line);
 }
@@ -96,12 +118,12 @@ void WithFamily(bool writable, Action<GameSession, StaffRecord, PlayerRecord> ac
     Say($"Entraîneur : {manager.DisplayName}, {club.DisplayName}");
 
     var today = session.ReadGameDate() ?? throw new InvalidOperationException("Date du jeu illisible.");
-    var young = session.Players.LoadAll()
-        .Where(p => p.Club?.Address == club.Address && p.AgeOn(today) <= MaxAge)
+    var squad = session.Players.LoadAll()
+        .Where(p => p.Club?.Address == club.Address)
         .OrderBy(p => p.AgeOn(today)).ThenBy(p => p.LastName)
         .ToList();
-    if (young.Count == 0) throw new InvalidOperationException($"Aucun joueur de {MaxAge} ans ou moins au club.");
-    var child = Pick(young, p => $"{p.DisplayName}, {p.AgeOn(today)} ans, {p.PositionSummary}");
+    if (squad.Count == 0) throw new InvalidOperationException("Aucun joueur au club.");
+    var child = Pick(squad, p => $"{p.DisplayName}, {p.AgeOn(today)} ans, {p.PositionSummary}");
     if (child is not null) action(session, manager, child);
 }
 
@@ -132,17 +154,22 @@ void Declare(GameSession session, StaffRecord manager, PlayerRecord child)
     Console.WriteLine("Il écrit dans la mémoire du jeu : la partie chargée doit être une copie d'essai.");
     if (!Ask("Taper oui pour continuer").Equals("oui", StringComparison.OrdinalIgnoreCase)) return;
 
-    LinkFamily(session, manager, child);
+    LinkFamily(session, manager, child, []);
     Show(session, manager, child, "Après");
     Console.WriteLine("Avance d'un jour dans FM, regarde les deux fiches, puis sauvegarde.");
 }
 
 // La raison décrit la cible : chez l'entraîneur « Enfant », chez le joueur « Parent ».
-void LinkFamily(GameSession session, StaffRecord manager, PlayerRecord child)
+void LinkFamily(GameSession session, StaffRecord manager, PlayerRecord child, IReadOnlyList<PlayerRecord> siblings)
 {
     var (m, c) = Owners(session, manager, child);
     Link(session, "Côté entraîneur", m, session.PersonOf(child), ReasonChild);
     Link(session, "Côté joueur", c, m.Address, ReasonParent);
+    foreach (var sibling in siblings)
+    {
+        Link(session, $"Vers {sibling.DisplayName}", c, session.PersonOf(sibling), ReasonSibling);
+        Link(session, $"Depuis {sibling.DisplayName}", session.Owner(sibling), session.PersonOf(child), ReasonSibling);
+    }
 }
 
 void Link(GameSession session, string side, PersonOwner from, ulong target, int reason)
@@ -192,6 +219,33 @@ void AddPhoto()
     if (image.Length > 0) Photo.Add(long.Parse(line[4..].Trim()), image, Say);
 }
 
+// Tous les enfants d'un coup, dans l'ordre de création des fiches. Un échec n'arrête pas les autres.
+void ApplyAll()
+{
+    using var session = GameSession.Attach(GameSession.BuiltInProfiles(), true);
+    if (!session.CanWrite) throw new InvalidOperationException("Cette version du jeu est en lecture seule.");
+    var sheets = new DirectoryInfo(Fiche.Folder).GetFiles("*.txt").OrderBy(f => f.CreationTime).ToList();
+    int applied = 0;
+    foreach (var sheet in sheets)
+    {
+        string? name = File.ReadAllLines(sheet.FullName).FirstOrDefault(l => l.StartsWith("prenom ="))?.Split('=', 2)[1].Trim();
+        prefix = $"{(string.IsNullOrEmpty(name) ? sheet.Name : name)} : ";
+        try
+        {
+            Fiche.Apply(session, sheet.FullName, _ => "oui", Say,
+                _ => { Say("ATTENTION : le joueur choisi n'est plus disponible, choisis-en un autre."); return null; },
+                (manager, child, siblings) => { LinkFamily(session, manager, child, siblings); applied++; });
+        }
+        catch (Exception ex)
+        {
+            Say($"Erreur : {ex.Message}");
+            Log($"ERREUR {ex}");
+        }
+        prefix = "";
+    }
+    Say($"{applied} enfant(s) appliqué(s) sur {sheets.Count}. Avance d'un jour, vérifie les fiches, sauvegarde puis recharge.");
+}
+
 void ApplySheet()
 {
     var files = Directory.Exists(Fiche.Folder) ? new DirectoryInfo(Fiche.Folder).GetFiles("*.txt").OrderByDescending(f => f.LastWriteTime).ToList() : [];
@@ -203,7 +257,7 @@ void ApplySheet()
     if (!session.CanWrite) throw new InvalidOperationException("Cette version du jeu est en lecture seule.");
     Fiche.Apply(session, file.FullName, Ask, Say,
         list => Pick(list, p => $"{p.DisplayName}, {p.PositionSummary}"),
-        (manager, child) => LinkFamily(session, manager, child));
+        (manager, child, siblings) => LinkFamily(session, manager, child, siblings));
 }
 
 // Ne retire que les lignes qui ressemblent à celles écrites ici (raison Parent ou Enfant, permanentes).
