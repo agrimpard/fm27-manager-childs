@@ -32,6 +32,9 @@ static class Screen
     static Select _sex, _player;
     static readonly List<string> _playerIds = new();
     static string _shownSex;
+    static Select _club;
+    static string _shownClub;
+    static HashSet<string> _loadedClubs = new();   // clubs demandés à la dernière lecture
     static bool _confirmDelete;
     static readonly List<(TextField Field, int Max)> _numbers = new();
 
@@ -41,7 +44,7 @@ static class Screen
     {
         try
         {
-            if (IsOpen) { Capture(); _root.RemoveFromHierarchy(); _root = null; _sex = _player = null; _inputs.Clear(); _numbers.Clear(); Shortcuts.Restore(); return; }
+            if (IsOpen) { Capture(); _root.RemoveFromHierarchy(); _root = null; _sex = _player = _club = null; _inputs.Clear(); _numbers.Clear(); Shortcuts.Restore(); return; }
             var host = Host();
             if (host == null) { Plugin.Logger.LogWarning("Aucun document d'interface actif."); return; }
             Build(host);
@@ -65,7 +68,10 @@ static class Screen
             Shortcuts.Suspend();
             Limit();
             Select.Tick();
-            if (_sex != null && _sex.Value != _shownSex) FillPlayers();
+            if (_sex != null && _sex.Value != _shownSex) FillClubs();
+            else if (_club != null && ChosenClub != _shownClub) { _current["id"] = ""; FillPlayers(); }
+            // Un club qu'on vient de choisir : ses joueurs ne sont pas encore lus.
+            if (_sex != null && _task == null && _shownClub is { Length: > 0 } && !_loadedClubs.Contains(_shownClub)) Refresh();
         }
         catch (Exception ex) { Plugin.Logger.LogError($"Écran : {ex}"); _task = null; _sex = null; }
     }
@@ -168,7 +174,9 @@ static class Screen
         if (_task != null) return;
         Capture();
         _status.text = "Lecture de la partie…";
-        _task = Engine.Run("--etat");
+        if (_children.Count == 0) _children = Child.LoadAll();
+        _loadedClubs = _children.Select(c => c["club"]).Where(c => c.Length > 0).ToHashSet();
+        _task = Engine.Run(new[] { "--etat" }.Concat(_loadedClubs).ToArray());
         _done = (ok, output) =>
         {
             if (!ok) { _status.text = output; _header.text = "Charge une carrière puis clique sur « Actualiser »."; return; }
@@ -176,7 +184,6 @@ static class Screen
             _header.text = $"{Get("entraineur")} — {Get("club")}";
             _status.text = message;
             Capture();   // ce qui a été tapé pendant la lecture
-            if (_children.Count == 0) _children = Child.LoadAll();
             Recognize();
             _current = _children.FirstOrDefault(c => c.Path == _current?.Path) ?? _children.FirstOrDefault();
             ShowList();
@@ -184,18 +191,22 @@ static class Screen
         };
     }
 
-    static IEnumerable<(string Id, bool Girl, bool IsChild, string FirstName)> Players() =>
+    static IEnumerable<(string Id, bool Girl, bool IsChild, string FirstName, string Club)> Players() =>
         _state.Value.GetProperty("joueurs").EnumerateArray().Select(p => (p.GetProperty("id").GetInt32().ToString(),
-            p.GetProperty("fille").GetBoolean(), p.GetProperty("enfant").GetBoolean(), p.GetProperty("prenom").GetString()));
+            p.GetProperty("fille").GetBoolean(), p.GetProperty("enfant").GetBoolean(), p.GetProperty("prenom").GetString(), p.GetProperty("club").GetString()));
 
     // Les fiches servent à plusieurs carrières : un enfant déjà présent dans celle-ci reprend son propre joueur.
     static void Recognize()
     {
         var players = Players().Where(p => p.IsChild).ToList();
         foreach (var child in _children)
-            if (players.FirstOrDefault(p => p.Girl == (child["sexe"] == "F")
-                    && string.Equals(p.FirstName, child["prenom"], StringComparison.OrdinalIgnoreCase)).Id is { } id)
-                child["id"] = id;
+        {
+            var found = players.FirstOrDefault(p => p.Girl == (child["sexe"] == "F")
+                && string.Equals(p.FirstName, child["prenom"], StringComparison.OrdinalIgnoreCase));
+            if (found.Id == null) continue;
+            child["id"] = found.Id;
+            child["club"] = found.Club;
+        }
     }
 
     static string Get(string name) => _state is { } s && s.TryGetProperty(name, out var v) ? v.GetString() : "";
@@ -293,7 +304,7 @@ static class Screen
         _bar.Clear();
         _inputs.Clear();
         _numbers.Clear();
-        _sex = _player = null;
+        _sex = _player = _club = null;
         if (_state is not { } state) return;
         if (_current == null)
         {
@@ -328,10 +339,10 @@ static class Screen
         Pick(identity, "pays2", "Seconde nationalité (ajoutée)", countries);
         Text(identity, "Les langues des nationalités choisies sont ajoutées automatiquement.", 13, Muted);
 
-        var replaced = Section(identityPage, "Joueur du club qu'il remplace");
+        var replaced = Section(identityPage, "Club et joueur remplacé");
+        _club = Choice(replaced, "Club où il joue", new List<string>(), "", 100);
         _player = Choice(replaced, "Ce joueur prendra l'identité de ton enfant", new List<string>(), "", 100);
-        _shownSex = null;
-        FillPlayers();
+        FillClubs();
 
         var look = state.GetProperty("apparence");
         var body = Section(Page(), "Physique");
@@ -507,10 +518,24 @@ static class Screen
         return top.Concat(countries.Except(top)).ToList();
     }
 
+    static string ChosenClub => _club.Index > 0 ? _club.Value : "";
+
+    // La liste des clubs dépend du choix fille ou garçon.
+    static void FillClubs()
+    {
+        if (_club == null || _state is not { } state) return;
+        _shownSex = _sex.Value;
+        bool girl = _sex.Value == "Fille";
+        var names = Strings(state.GetProperty(girl ? "clubs_filles" : "clubs_garcons"));
+        names.Insert(0, girl ? "Mon club (section féminine)" : "Mon club");
+        _club.Set(names, Math.Max(0, names.IndexOf(_current["club"])));
+        FillPlayers();
+    }
+
     static void FillPlayers()
     {
         if (_player == null || _state is not { } state) return;
-        _shownSex = _sex.Value;
+        _shownClub = ChosenClub;
         bool girl = _sex.Value == "Fille";
         var taken = _children.Where(c => c != _current).Select(c => c["id"]).ToHashSet();
         var labels = new List<string> { "(choisir)" };
@@ -519,7 +544,7 @@ static class Screen
         foreach (var p in state.GetProperty("joueurs").EnumerateArray())
         {
             string id = p.GetProperty("id").GetInt32().ToString();
-            if (p.GetProperty("fille").GetBoolean() != girl || taken.Contains(id)) continue;
+            if (p.GetProperty("fille").GetBoolean() != girl || p.GetProperty("club").GetString() != _shownClub || taken.Contains(id)) continue;
             labels.Add(p.GetProperty("label").GetString());
             _playerIds.Add(id);
         }
@@ -547,6 +572,7 @@ static class Screen
         if (_current == null || _sex == null || _player == null || _inputs.Count == 0) return;
         foreach (var input in _inputs) _current[input.Key] = input.Value();
         _current["sexe"] = _sex.Value == "Fille" ? "F" : "G";
+        if (_club != null) _current["club"] = ChosenClub;
         if (_playerIds.Count > 0)
             _current["id"] = _player.Index > 0 && _player.Index < _playerIds.Count ? _playerIds[_player.Index] : "";
     }
@@ -600,7 +626,7 @@ static class Screen
         foreach (var child in _children)
         {
             // Le joueur retenu par la fiche peut venir d'une autre carrière : il doit exister dans celle-ci.
-            var problem = child["prenom"].Length == 0 || !Players().Any(p => p.Id == child["id"] && p.Girl == (child["sexe"] == "F"))
+            var problem = child["prenom"].Length == 0 || !Players().Any(p => p.Id == child["id"] && p.Girl == (child["sexe"] == "F") && p.Club == child["club"])
                 ? $"{child.Title} : il faut un prénom et le joueur remplacé dans cette carrière (ou supprime la fiche)."
                 : _children.Any(c => c != child && c["id"] == child["id"])
                     ? $"{child.Title} : ce joueur est aussi choisi pour un autre enfant."

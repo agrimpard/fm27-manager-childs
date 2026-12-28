@@ -104,12 +104,18 @@ static class Fiche
         var managers = new StaffRepository(session.Memory, session.Profile, session.ModuleBase).LoadAll()
             .Where(s => s.Kind.Manager && s.Club is not null).ToList();
         // La section féminine est un autre club du jeu, du même nom que celui de l'entraîneur.
-        bool Same(StaffRecord m, PlayerRecord x) => x.Club is { } c && (girl
-            ? c.Gender == Gender.Women && c.DisplayName == m.Club!.DisplayName
-            : c.Address == m.Club!.Address);
+        // « club » vide : celui de l'entraîneur.
+        string? chosenClub = Text("club");
+        bool Same(StaffRecord m, PlayerRecord x) => x.Club is { } c && (chosenClub is not null
+            ? (c.Gender == Gender.Women) == girl && c.DisplayName == chosenClub
+            : girl ? c.Gender == Gender.Women && c.DisplayName == m.Club!.DisplayName : c.Address == m.Club!.Address);
         bool Fits(PlayerRecord x) => managers.Any(m => Same(m, x));
+        if (managers.Count == 0) throw new InvalidOperationException("Aucun entraîneur avec un club : charge ta carrière.");
+        // Un enfant déjà lié reste le bon joueur, même s'il a changé de club depuis.
+        bool Linked(StaffRecord m, PlayerRecord x) => session.ReadStatuses(session.Owner(x)).Entries
+            .Any(e => e.Type == 0x01 && e.Plus8 == 1 && e.Target == PersonOwner.Of(m, session.Profile).Address);
 
-        var p = id == 0 ? null : players.FirstOrDefault(x => x.Id == id && Fits(x));
+        var p = id == 0 ? null : players.FirstOrDefault(x => x.Id == id && (Fits(x) || managers.Any(m => Linked(m, x))));
         if (p is null)
         {
             // Nouvelle fiche ou autre carrière : on choisit le joueur, sans reprendre celui d'une autre fiche.
@@ -118,8 +124,8 @@ static class Fiche
             var candidates = players.Where(x => Fits(x) && !taken.Contains(x.Id?.ToString()))
                 .OrderBy(x => x.AgeOn(today)).ThenBy(x => x.LastName).ToList();
             if (candidates.Count == 0) throw new InvalidOperationException(girl
-                ? "Aucune joueuse disponible dans la section féminine du club."
-                : "Aucun joueur disponible au club.");
+                ? "Aucune joueuse disponible : choisis un autre club dans la fiche."
+                : "Aucun joueur disponible dans ce club.");
             say($"Choisis qui deviendra {Text("prenom")}.");
             p = pick(candidates);
             if (p is null) return;
@@ -127,7 +133,7 @@ static class Fiche
             File.WriteAllLines(path, File.ReadAllLines(path).Select(l => l.StartsWith("id =") ? $"id = {id}" : l), new UTF8Encoding(true));
         }
         p.GameDate = today;
-        var manager = managers.First(m => Same(m, p));
+        var manager = managers.FirstOrDefault(m => Same(m, p)) ?? managers[0];
 
         // Tout est préparé et contrôlé avant la première écriture.
         var changes = new List<(string Label, Action Write)>();

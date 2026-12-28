@@ -20,7 +20,7 @@ if (args is ["--dossier", var data, .. var command])
     logPath = Path.Combine(data, "journal.log");
     try
     {
-        if (command is ["--etat"]) Console.WriteLine(Bridge.State());
+        if (command is ["--etat", .. var clubs]) Console.WriteLine(Bridge.State(clubs));
         else if (command is ["--appliquer-tout"]) ApplyAll();
         return 0;
     }

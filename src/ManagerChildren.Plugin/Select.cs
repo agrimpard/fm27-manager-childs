@@ -81,10 +81,13 @@ sealed class Select
     void Fill()
     {
         _menu.Clear();
+        int shown = 0;
         for (int i = 0; i < _options.Count; i++)
         {
             int choice = i;
             if (_filtered.Length > 0 && !Matches(_options[i], _filtered)) continue;
+            // Des milliers de clubs : on n'affiche que le début, la saisie affine.
+            if (++shown > 100) { Row(_menu, "… tape des lettres pour affiner", Menu, () => { }); break; }
             Row(_menu, _options[i], i == Index ? Chosen : Menu, () => Set(_options, choice));
         }
     }

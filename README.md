@@ -79,11 +79,11 @@ Dans l'écran, « Ouvrir le dossier des photos », déposes-y tes images (enfant
 
 ## Ce qu'il faut savoir
 
-- **Joueur remplacé** : n'importe quel joueur du club.
+- **Club et joueur remplacé** : ton club par défaut, ou n'importe quel autre ; puis n'importe quel joueur de ce club.
 - **Passé du joueur remplacé** : à la première application, ses affinités (personnes et clubs) et ses
   langues sont effacées. Ses autres nationalités le sont dès que la fiche en indique. L'enfant parle la langue de ses nationalités.
-- **Filles** : elles rejoignent la section féminine du club, qui doit exister. Tu ne la diriges pas, et une fille
-  ne peut pas jouer dans l'équipe masculine.
+- **Filles** : elles jouent dans une équipe féminine, la section de ton club ou un autre club si elle n'existe pas.
+  Tu ne la diriges pas, et une fille ne peut pas jouer dans l'équipe masculine.
 - **Prénom** : libre. S'il n'existe pas dans le jeu, le mod le crée.
 - **Nom** : celui de l'entraîneur, ou un nom déjà porté par un joueur du jeu. Sinon le nom actuel est conservé.
 - **Ville** : elle doit exister dans le jeu, écrite de la même façon.

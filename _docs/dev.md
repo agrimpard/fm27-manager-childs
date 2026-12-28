@@ -181,3 +181,4 @@ Lu le 27/12/2026 (commit 7505f6a), jamais exécuté.
 - Application globale (`--appliquer-tout`) : toutes les fiches contrôlées à l'écran, puis écrites une à une dans la même session ; plus d'application par enfant à l'écran. Pas encore essayé en jeu.
 - 27/12 : Emma gardait la nationalité de l'ancien joueur (déjà liée avant le nettoyage). Les autres nationalités sont désormais alignées sur la fiche à chaque application, avec les langues si l'une est retirée. « Enregistrer » porte sur toutes les fiches.
 - Fiches communes aux carrières : à chaque lecture, un joueur du club déjà lié (« Parent ») et de même prénom est repris pour la fiche ; l'application refuse un joueur absent de la partie.
+- Champ `club` (vide = club de l'entraîneur) pour tout enfant ; `--etat <clubs…>` liste les joueurs de ces clubs et les enfants déjà liés où qu'ils soient. Pas encore essayé en jeu.
